@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موازنة Bonus</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ وواضح، مثل ورقة نتائج مطبوعة
+   IDEA: كشف درجات بسيط، كل طالب سطر واحد بنتيجة واحدة
+   PICTURE: الجدول نفسه هو الصورة، مع ثلاثة أرقام أعلاه
+   COLOUR and TYPE: أبيض، حبر داكن، أحمر للخصم، أزرق للنقص؛ IBM Plex Sans Arabic
+   LAYOUT: تبويبان، ثلاث بطاقات، جدول، ثم الخلاصة */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b6670,#9aa8b1);--line:light-dark(#e4e8eb,#26343c);--pan:light-dark(#eef3f6,#17242b);--red:light-dark(#c8102e,#ff6b7a);--blue:light-dark(#1f5f8b,#7cc0ef);--grn:light-dark(#1d7a46,#6fd39a);--me:light-dark(#fff6d6,#3a3418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 24px;max-width:62ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button,.flt button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flt button[aria-pressed=true]{border-color:var(--ink);font-weight:700}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.note{background:var(--pan);border-radius:10px;padding:12px 16px;margin:0 0 18px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.card{border-top:3px solid var(--ink);padding:10px 2px 0}
+.card b{display:block;font-size:clamp(26px,3.4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.card span{color:var(--mut);font-size:14px}
+.card.r{border-color:var(--red)}.card.r b{color:var(--red)}.card.g{border-color:var(--grn)}.card.g b{color:var(--grn)}
+.flt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.flt .lbl{color:var(--mut);font-size:14px;margin-inline-end:4px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{text-align:start;font-weight:500;color:var(--mut);font-size:14px;padding:8px 10px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+td{padding:11px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n,th.n{text-align:end}
+tr.me td{background:var(--me);font-weight:700}
+.st{font-weight:500}.st.cut{color:var(--red)}.st.need{color:var(--blue)}.st.ok{color:var(--mut)}
+.up{color:var(--grn);font-size:14px;margin-inline-start:6px}
+.big{font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:12px 0 0}
+.key i{font-style:normal;font-weight:500}
+.sum{margin-top:36px;border-top:2px solid var(--ink);padding-top:18px}
+.sum h2{font-size:24px;margin:0 0 8px}
+.sum p{margin:0 0 10px;max-width:68ch}
+@media(max-width:600px){.cards{grid-template-columns:1fr}table{font-size:14px}td,th{padding:9px 6px}.hm{display:none}}
+</style></head><body><div class="wrap">
+<h1>موازنة Bonus: الطريقة الحالية مقابل الطريقة الفردية</h1>
+<p class="lead">كل طالب في سطر واحد: كم عنده Bonus، كم يحتاج منه، وهل يُخصم منه شيء أو ما زال ناقصاً. والعمودان الأخيران يقارنان مجموعه اليوم بمجموعه لو طُبّقت الطريقة الفردية.</p>
+<div class="tabs" role="group" aria-label="الحالة">
+<button id="t0" aria-pressed="true">قبل الإكمال</button>
+<button id="t1" aria-pressed="false">بعد الإكمال</button>
+</div>
+<p class="note" id="note"></p>
+<div class="cards" id="cards"></div>
+<div class="flt" role="group" aria-label="من يظهر"><span class="lbl">يظهر في الجدول:</span>
+<button id="f0" aria-pressed="true">أصحاب Bonus فقط</button>
+<button id="f1" aria-pressed="false">كل الطلاب (37)</button>
+</div>
+<table><thead><tr><th>الطالب</th><th class="n">Bonus عنده</th><th class="n hm">يحتاج منه</th><th>النتيجة</th><th class="n">مجموعه الآن</th><th class="n">مجموعه بالفردية</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="key"><span><i class="st cut">يُخصم</i>: Bonus أكثر مما يحتاج، والزائد فقط يُخصم</span><span><i class="st need">ناقصه</i>: Bonus أقل مما يحتاج</span><span><i class="st ok">مكتمل</i>: Bonus يساوي احتياجه</span></p>
+<div class="sum"><h2>الأفضل: يُخصم من كل طالب فائضه هو فقط</h2>
+<p>الطريقة الحالية تأخذ فائض طالب واحد وتخصمه من الجميع، فيخسر أغلب الطلاب Bonus كله. في الطريقة الفردية، كل طالب يأخذ من Bonus قدر ما ينقصه بالضبط، ولا يتجاوز أحد الحد الأعلى.</p>
+<p>وفكرة «الزيادة»، يعني توزيع الفائض على غير أصحابه، أضعف من الخصم الفردي. لو وُزّع على كل الطلاب يصير نصيب كل واحد قليلاً، ويأخذ درجة من لم يشارك. ولو وُزّع على أصحاب Bonus فقط، يأخذ مثلاً صاحب Bonus مقداره 1 درجتين من جهد غيره. الأعدل أن يبقى الفائض رصيداً لصاحبه، يُستخدم إذا نقصت درجته في بند جديد.</p></div>
+</div>
+<script>{
+const D={"0":[[1,"6GA-CCX",8.5,1.05,56.95,58.0],[2,"WH8-9PR",1.0,0.13,56.12,56.25],[3,"Y3R-XG8",4.5,3.98,53.02,57.0],[4,"REZ-HN5",15.0,0.52,52.25,52.25],[5,"الطالب 5",19.5,12.03,49.49,56.5],[6,"HZM-67F",22.0,5.5,44.75,44.75],[7,"2Z8-9TF",0.0,6.5,44.5,44.5],[8,"BJF-29D",0.0,6.87,44.13,44.13],[9,"H7Y-M7A",0.0,9.67,40.33,40.33],[10,"VXH-7EA",5.0,7.0,39.0,44.0],[11,"2R6-6AF",0.0,10.2,37.8,37.8],[12,"HN9-7W7",0.0,9.23,37.77,37.77],[13,"S7P-TER",1.0,8.27,37.23,38.23],[14,"XBS-2WE",10.5,8.87,37.13,46.0],[15,"TES-W5K",0.0,8.43,37.07,37.07],[16,"NNY-TY7",0.0,10.97,36.03,36.03],[17,"7BS-FV9",0.0,8.07,35.93,35.93],[18,"67F-A9V",0.0,15.2,35.3,35.3],[19,"BG2-PWA",0.0,10.9,34.1,34.1],[20,"57T-RSE",2.5,9.87,33.63,36.13],[21,"E5Y-TEC",1.0,10.53,33.22,34.22],[22,"QCC-54R",0.0,12.73,32.77,32.77],[23,"JGG-2M3",14.0,11.73,31.77,43.5],[24,"YF9-K2E",0.0,18.3,28.7,28.7],[25,"GGC-HAY",0.0,20.6,23.65,23.65],[26,"85G-KAX",0.0,17.37,23.63,23.63],[27,"5A8-4R7",0.0,19.33,22.92,22.92],[28,"RST-MRX",0.0,20.87,20.13,20.13],[29,"BR5-7J7",0.0,22.0,19.25,19.25],[30,"V8B-7AD",0.0,31.0,17.0,17.0],[31,"C2A-V75",0.0,26.53,14.97,14.97],[32,"M9K-Q2C",0.0,26.27,14.73,14.73],[33,"GSV-FBA",0.0,23.47,14.53,14.53],[34,"NQ9-E9X",0.0,25.47,12.53,12.53],[35,"G7X-XQK",0.0,26.83,11.17,11.17],[36,"BEH-CDA",0.0,35.53,2.47,2.47],[37,"NQD-PD9",0.0,38.0,0.0,0.0]],"1":[[1,"6GA-CCX",8.5,1.05,56.95,58.0],[2,"WH8-9PR",1.0,0.13,56.12,56.25],[3,"Y3R-XG8",4.5,3.98,53.02,57.0],[4,"REZ-HN5",15.0,0.52,51.73,52.25],[5,"الطالب 5",19.5,2.53,56.5,56.5],[6,"HZM-67F",22.0,5.5,44.28,44.75],[7,"2Z8-9TF",0.0,1.5,49.5,49.5],[8,"BJF-29D",0.0,1.87,49.13,49.13],[9,"H7Y-M7A",0.0,3.67,46.33,46.33],[10,"VXH-7EA",5.0,2.0,44.0,46.0],[11,"2R6-6AF",0.0,5.2,42.8,42.8],[12,"HN9-7W7",0.0,3.73,43.27,43.27],[13,"S7P-TER",1.0,3.27,42.23,43.23],[14,"XBS-2WE",10.5,3.87,42.13,46.0],[15,"TES-W5K",0.0,2.43,43.07,43.07],[16,"NNY-TY7",0.0,5.47,41.53,41.53],[17,"7BS-FV9",0.0,8.07,35.93,35.93],[18,"67F-A9V",0.0,9.2,41.3,41.3],[19,"BG2-PWA",0.0,4.4,40.6,40.6],[20,"57T-RSE",2.5,3.87,39.63,42.13],[21,"E5Y-TEC",1.0,4.53,39.22,40.22],[22,"QCC-54R",0.0,7.73,37.77,37.77],[23,"JGG-2M3",14.0,6.73,36.77,43.5],[24,"YF9-K2E",0.0,11.8,35.2,35.2],[25,"GGC-HAY",0.0,15.6,28.65,28.65],[26,"85G-KAX",0.0,11.87,29.13,29.13],[27,"5A8-4R7",0.0,14.33,27.92,27.92],[28,"RST-MRX",0.0,15.87,25.13,25.13],[29,"BR5-7J7",0.0,17.0,24.25,24.25],[30,"V8B-7AD",0.0,24.0,24.0,24.0],[31,"C2A-V75",0.0,18.53,22.97,22.97],[32,"M9K-Q2C",0.0,21.27,19.73,19.73],[33,"GSV-FBA",0.0,18.47,19.53,19.53],[34,"NQ9-E9X",0.0,19.47,18.53,18.53],[35,"G7X-XQK",0.0,19.33,18.67,18.67],[36,"BEH-CDA",0.0,25.53,12.47,12.47],[37,"NQD-PD9",0.0,28.0,10.0,10.0]]};
+const NOTE=["الدرجات كما هي اليوم.","Lecture Evaluations كاملة للجميع، وProject كامل لمن لم يبدأه (ومن له درجة تبقى درجته)، وLabs ثابتة للجميع إلا الطالب 5 (10 من 10)."];
+const G=[14.48,16.97],GW=["REZ-HN5","الطالب 5"];
+let s=0,all=false;
+const f=x=>x.toFixed(2);
+function render(){
+ const R=D[s];
+ const gain=R.filter(r=>r[5]-r[4]>0.004).length;
+ const me=R.find(r=>r[1].startsWith('الطالب 5'));
+ document.getElementById('note').textContent=NOTE[s];
+ document.getElementById('cards').innerHTML=
+  `<div class="card r"><b>${f(G[s])}</b><span>تخصمها الطريقة الحالية من Bonus الجميع (فائض ${GW[s]})</span></div>`+
+  `<div class="card g"><b>${gain}</b><span>طالب يرتفع مجموعهم بالطريقة الفردية، ولا أحد ينخفض</span></div>`+
+  `<div class="card"><b>${f(me[4])} ← ${f(me[5])}</b><span>مجموع الطالب 5: الآن ← بالفردية</span></div>`;
+ const rows=R.filter(r=>all||r[2]>0);
+ document.getElementById('tb').innerHTML=rows.map(r=>{
+  const [k,n,B,need,cur,nw]=r,d=B-need;
+  let st=Math.abs(d)<0.005?'<span class="st ok">مكتمل</span>':d>0?`<span class="st cut">يُخصم ${f(d)}</span>`:`<span class="st need">ناقصه ${f(-d)}</span>`;
+  if(B===0)st=need>0?`<span class="st need">ناقصه ${f(need)}</span>`:'<span class="st ok">مكتمل</span>';
+  const up=nw-cur>0.004?`<span class="up">+${f(nw-cur)}</span>`:'';
+  return `<tr class="${n.startsWith('الطالب 5')?'me':''}"><td>${n}</td><td class="n">${f(B)}</td><td class="n hm">${f(need)}</td><td>${st}</td><td class="n">${f(cur)}</td><td class="n big">${f(nw)}${up}</td></tr>`;
+ }).join('');
+}
+function bind(id,fn){document.getElementById(id).addEventListener('click',fn)}
+const setP=(a,b,on)=>{document.getElementById(a).setAttribute('aria-pressed',on);document.getElementById(b).setAttribute('aria-pressed',!on)};
+bind('t0',()=>{s=0;setP('t0','t1',true);render()});
+bind('t1',()=>{s=1;setP('t1','t0',true);render()});
+bind('f0',()=>{all=false;setP('f0','f1',true);render()});
+bind('f1',()=>{all=true;setP('f1','f0',true);render()});
+render();
+}</script></body></html>
